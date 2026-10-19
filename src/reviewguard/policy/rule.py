@@ -1,0 +1,161 @@
+"""Policy domain models — Rule, Condition, PolicyBundle, RuleEvaluationResult.
+
+All models are frozen=True, extra="forbid" (via DomainModel base).
+Pure domain: no I/O, no YAML parsing here.
+"""
+
+from __future__ import annotations
+
+from enum import Enum
+from typing import Annotated, Literal, Union
+
+from pydantic import Field, field_validator, model_validator
+
+from reviewguard.domain.models import DomainModel
+
+
+# ── Supporting value types ─────────────────────────────────────────────────────
+
+class PolicyReference(DomainModel):
+    """Authoritative policy citation attached to a Rule."""
+    authority: str
+    document: str
+    section: str
+    url: str
+
+
+class Remediation(DomainModel):
+    """Human-readable remediation guidance attached to a Rule."""
+    summary: str
+    steps: tuple[str, ...]
+    documentation_url: str
+
+
+# ── Conditions ─────────────────────────────────────────────────────────────────
+
+SUPPORTED_OPERATORS: frozenset[str] = frozenset({
+    "equals",
+    "contains",
+    "exists",
+    "in",
+    "greater_than",
+    "regex_match",
+})
+
+# The value field of a Condition may be a scalar, a list (for "in"), or absent.
+ConditionValue = str | int | bool | list[str] | None
+
+
+class Condition(DomainModel):
+    """A single predicate evaluated against a set of Observations."""
+    observation_kind: str
+    operator: str
+    value: ConditionValue = None
+    negate: bool = False
+
+    @field_validator("operator")
+    @classmethod
+    def _validate_operator(cls, v: str) -> str:
+        if v not in SUPPORTED_OPERATORS:
+            raise ValueError(
+                f"Unsupported operator '{v}'. "
+                f"Supported: {sorted(SUPPORTED_OPERATORS)}"
+            )
+        return v
+
+    @model_validator(mode="after")
+    def _validate_value_for_operator(self) -> "Condition":
+        if self.operator == "in":
+            if not isinstance(self.value, list):
+                raise ValueError("Operator 'in' requires 'value' to be a list of strings.")
+        if self.operator == "exists" and self.value is not None:
+            raise ValueError("Operator 'exists' must have value: null (None).")
+        return self
+
+
+class AnyOfCondition(DomainModel):
+    """A logical OR group — at least one nested Condition must hold."""
+    any_of: tuple[Condition, ...]
+
+    @field_validator("any_of")
+    @classmethod
+    def _non_empty(cls, v: tuple[Condition, ...]) -> tuple[Condition, ...]:
+        if len(v) == 0:
+            raise ValueError("'any_of' must contain at least one condition.")
+        return v
+
+
+# Top-level condition discriminated union
+TopLevelCondition = Annotated[
+    Union[AnyOfCondition, Condition],
+    Field(discriminator=None),  # structural — pydantic picks by field presence
+]
+
+
+# ── Rule ───────────────────────────────────────────────────────────────────────
+
+class Rule(DomainModel):
+    """A single declarative compliance rule."""
+    rule_id: str
+    rule_version: str
+    title: str
+    platforms: tuple[Literal["ios", "android"], ...]
+    min_platform_version: str | None = None
+    category: str
+    severity: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
+    confidence: Literal["DEFINITIVE", "PROBABLE", "INDICATIVE"]
+    policy_reference: PolicyReference
+    evidence_requirement: Literal["REQUIRED", "BEST_EFFORT", "ADVISORY"]
+    conditions: tuple[Union[AnyOfCondition, Condition], ...]
+    remediation: Remediation
+
+    @field_validator("platforms")
+    @classmethod
+    def _non_empty_platforms(
+        cls, v: tuple[Literal["ios", "android"], ...]
+    ) -> tuple[Literal["ios", "android"], ...]:
+        if len(v) == 0:
+            raise ValueError("'platforms' must list at least one platform.")
+        return v
+
+    @field_validator("conditions")
+    @classmethod
+    def _non_empty_conditions(
+        cls, v: tuple[Union[AnyOfCondition, Condition], ...]
+    ) -> tuple[Union[AnyOfCondition, Condition], ...]:
+        if len(v) == 0:
+            raise ValueError("'conditions' must contain at least one condition.")
+        return v
+
+
+# ── PolicyBundle ───────────────────────────────────────────────────────────────
+
+class PolicyBundle(DomainModel):
+    """A versioned, immutable collection of Rules."""
+    bundle_id: str
+    bundle_version: str
+    created_at: str   # ISO-8601 date string, e.g. "2026-10-18"
+    rules: tuple[Rule, ...]
+
+
+# ── EvidenceStatus ────────────────────────────────────────────────────────────
+
+class EvidenceStatus(str, Enum):
+    """Classification of how complete the evidence is for a rule evaluation."""
+    SUFFICIENT = "SUFFICIENT"   # all relevant observations present, no gaps
+    PARTIAL    = "PARTIAL"      # relevant coverage gaps present — result is uncertain
+    ABSENT     = "ABSENT"       # no observations of the relevant kinds present at all
+
+
+# ── RuleEvaluationResult ──────────────────────────────────────────────────────
+
+class RuleEvaluationResult(DomainModel):
+    """Output of evaluating a single Rule against a ScanResult."""
+    rule_id:              str
+    rule_version:         str
+    triggered:            bool
+    evidence_status:      EvidenceStatus
+    matched_observations: tuple[str, ...]   # Observation.id values
+    gap_reasons:          tuple[str, ...]   # CoverageGap.reason values
+    skipped:              bool = False
+    skip_reason:          str | None = None

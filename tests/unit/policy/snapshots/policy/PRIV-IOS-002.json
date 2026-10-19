@@ -1,0 +1,1 @@
+{"evidence_status":"SUFFICIENT","gap_reasons":[],"matched_observations":["sha256-required_reason_api_used-True","sha256-required_reason_api_declared-False"],"rule_id":"PRIV-IOS-002","rule_version":"1.0.0","skip_reason":null,"skipped":false,"triggered":true}

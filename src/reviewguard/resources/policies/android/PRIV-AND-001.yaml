@@ -1,0 +1,31 @@
+rule_id:       "PRIV-AND-001"
+rule_version:  "1.0.0"
+title:         "Data Safety Section — Missing or Incomplete Declaration"
+platforms:     ["android"]
+min_platform_version: null
+category:      "data_safety"
+severity:      "HIGH"
+confidence:    "DEFINITIVE"
+
+policy_reference:
+  authority: "Google"
+  document:  "Google Play Developer Policy Center — Data Safety"
+  section:   "Data safety section"
+  url:       "https://support.google.com/googleplay/android-developer/answer/10787469"
+
+evidence_requirement: "REQUIRED"
+
+conditions:
+  - observation_kind: "data_safety_section_present"
+    operator: "equals"
+    value: false
+
+remediation:
+  summary: "Add a complete Data Safety section to your Google Play listing."
+  steps:
+    - "Sign in to the Google Play Console and open your app."
+    - "Navigate to Policy > App content > Data safety."
+    - "Declare all data types your app collects, uses, or shares."
+    - "Specify whether each data type is required or optional and the reason for collection."
+    - "Submit the Data Safety form and ensure it is approved before release."
+  documentation_url: "https://support.google.com/googleplay/android-developer/answer/10787469"

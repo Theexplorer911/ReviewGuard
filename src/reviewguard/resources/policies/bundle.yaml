@@ -1,0 +1,7 @@
+bundle_id:      "reviewguard-policy-bundle"
+bundle_version: "0.1.0"
+created_at:     "2026-10-18"
+rules:
+  - ios/PRIV-IOS-001.yaml
+  - ios/PRIV-IOS-002.yaml
+  - android/PRIV-AND-001.yaml

@@ -1,0 +1,30 @@
+rule_id:       "PRIV-IOS-001"
+rule_version:  "1.0.0"
+title:         "Privacy Nutrition Label — Missing PrivacyInfo.xcprivacy Manifest"
+platforms:     ["ios"]
+min_platform_version: null
+category:      "privacy_manifest"
+severity:      "HIGH"
+confidence:    "DEFINITIVE"
+
+policy_reference:
+  authority: "Apple"
+  document:  "App Store Review Guidelines"
+  section:   "5.1.2"
+  url:       "https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage"
+
+evidence_requirement: "REQUIRED"
+
+conditions:
+  - observation_kind: "privacy_manifest_present"
+    operator: "equals"
+    value: false
+
+remediation:
+  summary: "Add a PrivacyInfo.xcprivacy manifest to your app bundle."
+  steps:
+    - "Create a PrivacyInfo.xcprivacy file at the root of your app target in Xcode."
+    - "Declare all data types your app or third-party SDKs collect under NSPrivacyCollectedDataTypes."
+    - "Declare required reason API usage under NSPrivacyAccessedAPITypes."
+    - "Rebuild and re-archive the app to include the manifest in the IPA."
+  documentation_url: "https://developer.apple.com/documentation/bundleresources/privacy_manifest_files"

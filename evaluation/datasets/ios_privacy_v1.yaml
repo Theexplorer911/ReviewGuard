@@ -1,0 +1,108 @@
+dataset_id: "ios-privacy-v1"
+suite: "ios-privacy"
+version: "1.0.0"
+description: "Curated ground truth suite for iOS privacy nutrition labels and required reason APIs"
+
+cases:
+  - case_id: "TC-IOS-PRIV-001-POS"
+    suite: "ios-privacy"
+    platform: "ios"
+    fixture_type: "OBSERVATIONS"
+    description: "App lacks PrivacyInfo.xcprivacy file — triggers PRIV-IOS-001 as CONFIRMED"
+    inline_scan_result:
+      artifact_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+      artifact_kind: "ipa"
+      scanner_version: "0.1.0"
+      observations:
+        - id: "obs-manifest-absent"
+          kind: "privacy_manifest_present"
+          locator: "Payload/App.app/Info.plist#PrivacyInfo"
+          value: false
+          source_path: "Payload/App.app/Info.plist"
+          extractor: "plist_extractor"
+          extractor_version: "1.0.0"
+      coverage_gaps: []
+    expected_findings:
+      - rule_id: "PRIV-IOS-001"
+        status: "CONFIRMED"
+        severity: "HIGH"
+        expected_locators:
+          - "Payload/App.app/Info.plist#PrivacyInfo"
+        remediation_contains:
+          - "PrivacyInfo.xcprivacy"
+    expected_report_status: "COMPLETED"
+
+  - case_id: "TC-IOS-PRIV-001-NEG"
+    suite: "ios-privacy"
+    platform: "ios"
+    fixture_type: "OBSERVATIONS"
+    description: "App properly includes PrivacyInfo.xcprivacy file — zero findings (clean compliance)"
+    inline_scan_result:
+      artifact_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+      artifact_kind: "ipa"
+      scanner_version: "0.1.0"
+      observations:
+        - id: "obs-manifest-present"
+          kind: "privacy_manifest_present"
+          locator: "Payload/App.app/PrivacyInfo.xcprivacy"
+          value: true
+          source_path: "Payload/App.app/PrivacyInfo.xcprivacy"
+          extractor: "plist_extractor"
+          extractor_version: "1.0.0"
+      coverage_gaps: []
+    expected_findings: []
+    expected_report_status: "COMPLETED"
+
+  - case_id: "TC-IOS-PRIV-002-POS"
+    suite: "ios-privacy"
+    platform: "ios"
+    fixture_type: "OBSERVATIONS"
+    description: "App uses Required Reason API but does not declare it in manifest — triggers PRIV-IOS-002"
+    inline_scan_result:
+      artifact_sha256: "3333333333333333333333333333333333333333333333333333333333333333"
+      artifact_kind: "ipa"
+      scanner_version: "0.1.0"
+      observations:
+        - id: "obs-rr-used"
+          kind: "required_reason_api_used"
+          locator: "Payload/App.app/Binary#NSUserDefaults"
+          value: true
+          source_path: "Payload/App.app/Binary"
+          extractor: "symbol_detector"
+          extractor_version: "1.0.0"
+        - id: "obs-rr-undeclared"
+          kind: "required_reason_api_declared"
+          locator: "Payload/App.app/PrivacyInfo.xcprivacy#NSPrivacyAccessedAPITypes"
+          value: false
+          source_path: "Payload/App.app/PrivacyInfo.xcprivacy"
+          extractor: "plist_extractor"
+          extractor_version: "1.0.0"
+      coverage_gaps: []
+    expected_findings:
+      - rule_id: "PRIV-IOS-002"
+        status: "CONFIRMED"
+        severity: "HIGH"
+        expected_locators:
+          - "Payload/App.app/Binary#NSUserDefaults"
+        remediation_contains:
+          - "NSPrivacyAccessedAPITypes"
+    expected_report_status: "COMPLETED"
+
+  - case_id: "TC-IOS-PRIV-001-INC"
+    suite: "ios-privacy"
+    platform: "ios"
+    fixture_type: "OBSERVATIONS"
+    description: "Required rule with relevant coverage gap produces INCONCLUSIVE finding"
+    inline_scan_result:
+      artifact_sha256: "4444444444444444444444444444444444444444444444444444444444444444"
+      artifact_kind: "ipa"
+      scanner_version: "0.1.0"
+      observations: []
+      coverage_gaps:
+        - locator: "privacy_manifest_present"
+          reason: "archive_entry_encrypted"
+    expected_findings:
+      - rule_id: "PRIV-IOS-001"
+        status: "INCONCLUSIVE"
+        severity: "HIGH"
+    expected_report_status: "COMPLETED_WITH_GAPS"

@@ -1,0 +1,80 @@
+[importlinter]
+root_package = reviewguard
+
+[importlinter:contract:scanning-layers]
+name = Scanning Layer Isolation
+type = forbidden
+source_modules =
+    reviewguard.scanning
+forbidden_modules =
+    reviewguard.policy
+    reviewguard.findings
+    reviewguard.reporting
+    reviewguard.persistence
+    reviewguard.application
+    reviewguard.api
+    reviewguard.cli
+
+[importlinter:contract:domain-layers]
+name = Domain Layer Pure
+type = forbidden
+source_modules =
+    reviewguard.domain
+forbidden_modules =
+    reviewguard.scanning
+    reviewguard.policy
+    reviewguard.findings
+    reviewguard.reporting
+    reviewguard.persistence
+    reviewguard.application
+    reviewguard.api
+    reviewguard.cli
+
+[importlinter:contract:policy-layers]
+name = Policy Layer Isolation
+type = forbidden
+source_modules =
+    reviewguard.policy
+forbidden_modules =
+    reviewguard.scanning
+    reviewguard.findings
+    reviewguard.reporting
+    reviewguard.persistence
+    reviewguard.application
+    reviewguard.api
+    reviewguard.cli
+
+[importlinter:contract:findings-layers]
+name = Findings Layer Isolation
+type = forbidden
+source_modules =
+    reviewguard.findings
+forbidden_modules =
+    reviewguard.scanning
+    reviewguard.reporting
+    reviewguard.persistence
+    reviewguard.application
+    reviewguard.api
+    reviewguard.cli
+
+[importlinter:contract:reporting-layers]
+name = Reporting Layer Isolation
+type = forbidden
+source_modules =
+    reviewguard.reporting
+forbidden_modules =
+    reviewguard.scanning
+    reviewguard.persistence
+    reviewguard.application
+    reviewguard.api
+    reviewguard.cli
+
+[importlinter:contract:evaluation-layers]
+name = Evaluation Layer Isolation
+type = forbidden
+source_modules =
+    reviewguard.evaluation
+forbidden_modules =
+    reviewguard.persistence
+    reviewguard.api
+    reviewguard.cli

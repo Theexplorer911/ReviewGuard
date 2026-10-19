@@ -1,0 +1,34 @@
+rule_id:       "PRIV-IOS-002"
+rule_version:  "1.0.0"
+title:         "Required Reason API — Missing NSPrivacyAccessedAPITypes Declaration"
+platforms:     ["ios"]
+min_platform_version: "17.0"
+category:      "required_reason_api"
+severity:      "HIGH"
+confidence:    "PROBABLE"
+
+policy_reference:
+  authority: "Apple"
+  document:  "Privacy manifest files — Required Reason APIs"
+  section:   "NSPrivacyAccessedAPITypes"
+  url:       "https://developer.apple.com/documentation/bundleresources/privacy_manifest_files/describing_use_of_required_reason_api"
+
+evidence_requirement: "REQUIRED"
+
+conditions:
+  - observation_kind: "required_reason_api_used"
+    operator: "equals"
+    value: true
+  - observation_kind: "required_reason_api_declared"
+    operator: "equals"
+    value: false
+
+remediation:
+  summary: "Declare all Required Reason API usage in your PrivacyInfo.xcprivacy manifest."
+  steps:
+    - "Open your PrivacyInfo.xcprivacy file in Xcode."
+    - "Add an NSPrivacyAccessedAPITypes array to the manifest."
+    - "For each Required Reason API your app uses, add a dictionary with NSPrivacyAccessedAPIType and NSPrivacyAccessedAPITypeReasons."
+    - "Provide the specific reason codes that accurately reflect why your app uses each API."
+    - "Rebuild and re-archive the app."
+  documentation_url: "https://developer.apple.com/documentation/bundleresources/privacy_manifest_files/describing_use_of_required_reason_api"
