@@ -1,3 +1,2 @@
 # ReviewGuard
-
-Deterministic, local-first mobile app pre-flight review-risk & compliance verification engine.
+Privacy-first mobile app review compliance platform for automated policy auditing, privacy manifest validation, and App Store rejection prevention.
