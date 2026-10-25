@@ -1,6 +1,17 @@
 bundle_id:      "reviewguard-policy-bundle"
-bundle_version: "0.1.0"
-created_at:     "2026-10-18"
+bundle_version: "1.0.0"
+created_at:     "2026-10-25"
+
+catalogs_digest: "sha256:cbaf84b0ad27f32d775794b2b861c859617ca065171fa8f1aff219607158d67a"
+rules_digest:    "sha256:50827e636598037a10362420925657f5335f936e40af223bc5871a568ae3be69"
+
+catalogs:
+  - catalogs/ios/required_reasons.yaml
+  - catalogs/ios/privacy_manifest.yaml
+  - catalogs/ios/guidelines.yaml
+  - catalogs/android/permissions.yaml
+  - catalogs/android/target_sdk.yaml
+
 rules:
   - ios/PRIV-IOS-001.yaml
   - ios/PRIV-IOS-002.yaml

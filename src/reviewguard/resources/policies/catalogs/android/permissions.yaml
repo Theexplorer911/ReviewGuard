@@ -1,0 +1,47 @@
+catalog_id: "android_permissions"
+catalog_version: "1.0.0"
+authority: "Google"
+description: "Android Dangerous Permissions registry and declaration criteria."
+
+entries:
+  - catalog_type: "permission"
+    entry_id: "android.permission.CAMERA"
+    permission_name: "android.permission.CAMERA"
+    title: "Camera Hardware Access"
+    authority: "Google"
+    document: "Google Play Developer Policy"
+    section: "Device and Network Abuse — Permissions"
+    url: "https://support.google.com/googleplay/android-developer/answer/9799150"
+    summary: "Allows an app to access camera devices. Apps must declare need and request at runtime."
+    protection_level: "dangerous"
+    permission_group: "CAMERA"
+    dangerous: true
+    declaration_required: true
+
+  - catalog_type: "permission"
+    entry_id: "android.permission.ACCESS_FINE_LOCATION"
+    permission_name: "android.permission.ACCESS_FINE_LOCATION"
+    title: "Precise Location Access"
+    authority: "Google"
+    document: "Google Play Developer Policy"
+    section: "User Data — Location Data"
+    url: "https://support.google.com/googleplay/android-developer/answer/9799150"
+    summary: "Access precise location. Requires prominent in-app disclosure and Data Safety declaration."
+    protection_level: "dangerous"
+    permission_group: "LOCATION"
+    dangerous: true
+    declaration_required: true
+
+  - catalog_type: "permission"
+    entry_id: "android.permission.READ_CONTACTS"
+    permission_name: "android.permission.READ_CONTACTS"
+    title: "Read User Contacts"
+    authority: "Google"
+    document: "Google Play Developer Policy"
+    section: "User Data — Personal & Sensitive Information"
+    url: "https://support.google.com/googleplay/android-developer/answer/9799150"
+    summary: "Allows reading user contact data. Requires user-facing justification and runtime consent."
+    protection_level: "dangerous"
+    permission_group: "CONTACTS"
+    dangerous: true
+    declaration_required: true

@@ -8,12 +8,27 @@ Usage:
 """
 
 from reviewguard.policy.bundle import PolicyBundle
+from reviewguard.policy.catalog import (
+    ApiReasonCatalogEntry,
+    BaseCatalogEntry,
+    Catalog,
+    CatalogEntry,
+    GuidelineCatalogEntry,
+    PermissionCatalogEntry,
+    ReasonCodeItem,
+    TargetSdkCatalogEntry,
+)
 from reviewguard.policy.engine import evaluate
 from reviewguard.policy.errors import (
     ApplicabilityError,
     BundleFileTooLargeError,
     BundleLoadError,
     BundleManifestInvalidError,
+    CatalogDigestMismatchError,
+    CatalogEntryNotFoundError,
+    CatalogError,
+    CatalogNotFoundError,
+    CatalogReferenceError,
     OperatorError,
     OperatorTypeMismatchError,
     PolicyEngineError,
@@ -24,6 +39,8 @@ from reviewguard.policy.errors import (
 from reviewguard.policy.loader import load_bundle
 from reviewguard.policy.rule import (
     AnyOfCondition,
+    CatalogReference,
+    CatalogSourceReference,
     Condition,
     EvidenceStatus,
     PolicyReference,
@@ -42,18 +59,35 @@ __all__ = [
     "Condition",
     "AnyOfCondition",
     "PolicyReference",
+    "CatalogReference",
+    "CatalogSourceReference",
     "Remediation",
     "EvidenceStatus",
     "RuleEvaluationResult",
+    # Catalogs
+    "Catalog",
+    "CatalogEntry",
+    "BaseCatalogEntry",
+    "ApiReasonCatalogEntry",
+    "PermissionCatalogEntry",
+    "TargetSdkCatalogEntry",
+    "GuidelineCatalogEntry",
+    "ReasonCodeItem",
     # Errors
     "PolicyEngineError",
     "BundleLoadError",
     "BundleManifestInvalidError",
     "BundleFileTooLargeError",
     "RuleSchemaInvalidError",
+    "CatalogError",
+    "CatalogNotFoundError",
+    "CatalogEntryNotFoundError",
+    "CatalogReferenceError",
+    "CatalogDigestMismatchError",
     "OperatorError",
     "UnknownOperatorError",
     "OperatorTypeMismatchError",
     "RegexPatternError",
     "ApplicabilityError",
 ]
+

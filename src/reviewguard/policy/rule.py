@@ -12,6 +12,7 @@ from typing import Annotated, Literal, Union
 from pydantic import Field, field_validator, model_validator
 
 from reviewguard.domain.models import DomainModel
+from reviewguard.policy.catalog import Catalog
 
 
 # ── Supporting value types ─────────────────────────────────────────────────────
@@ -22,6 +23,19 @@ class PolicyReference(DomainModel):
     document: str
     section: str
     url: str
+
+
+class CatalogReference(DomainModel):
+    """Structured link from a Rule or Finding to an authoritative catalog entry."""
+    catalog: str
+    entry: str
+
+
+class CatalogSourceReference(DomainModel):
+    """Specifies a field in a catalog entry to dynamically extract as condition values."""
+    catalog: str
+    entry: str
+    field: str
 
 
 class Remediation(DomainModel):
@@ -105,6 +119,7 @@ class Rule(DomainModel):
     severity: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"]
     confidence: Literal["DEFINITIVE", "PROBABLE", "INDICATIVE"]
     policy_reference: PolicyReference
+    catalog_ref: CatalogReference | None = None
     evidence_requirement: Literal["REQUIRED", "BEST_EFFORT", "ADVISORY"]
     conditions: tuple[Union[AnyOfCondition, Condition], ...]
     remediation: Remediation
@@ -131,11 +146,22 @@ class Rule(DomainModel):
 # ── PolicyBundle ───────────────────────────────────────────────────────────────
 
 class PolicyBundle(DomainModel):
-    """A versioned, immutable collection of Rules."""
+    """A versioned, immutable collection of Rules and Catalogs."""
     bundle_id: str
     bundle_version: str
     created_at: str   # ISO-8601 date string, e.g. "2026-10-18"
+    catalogs_digest: str | None = None
+    rules_digest: str | None = None
+    catalogs: tuple[Catalog, ...] = ()
     rules: tuple[Rule, ...]
+
+    def get_catalog(self, catalog_id: str) -> Catalog | None:
+        """Find a catalog by its catalog_id."""
+        for cat in self.catalogs:
+            if cat.catalog_id == catalog_id:
+                return cat
+        return None
+
 
 
 # ── EvidenceStatus ────────────────────────────────────────────────────────────

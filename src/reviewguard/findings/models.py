@@ -11,7 +11,7 @@ from typing import Literal
 
 from reviewguard.domain.canonical import to_canonical_json
 from reviewguard.domain.models import DomainModel
-from reviewguard.policy.rule import EvidenceStatus
+from reviewguard.policy.rule import CatalogReference, EvidenceStatus
 
 
 class FindingStatus(str, Enum):
@@ -54,6 +54,7 @@ class PolicyEvidence(DomainModel):
     url: str                                             # Canonical guideline URL
     rule_title: str                                      # Human-readable policy title
     rule_version: str                                    # Semver of the evaluating policy rule
+    catalog_ref: CatalogReference | None = None          # Structured catalog provenance
 
 
 class FindingRemediation(DomainModel):
@@ -81,6 +82,7 @@ class Finding(DomainModel):
     explanation: str                                     # Deterministic human-readable diagnosis
     technical_evidence: tuple[TechnicalEvidence, ...]   # Sorted by (source_path, locator, observation_id)
     policy_evidence: PolicyEvidence
+    catalog_ref: CatalogReference | None = None          # Structured catalog provenance
     remediation: FindingRemediation
     limitations: tuple[str, ...]                         # Applicable coverage gaps & analysis limitations
 

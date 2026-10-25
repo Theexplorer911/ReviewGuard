@@ -118,6 +118,7 @@ def build_finding(
         url=rule.policy_reference.url,
         rule_title=rule.title,
         rule_version=rule.rule_version,
+        catalog_ref=rule.catalog_ref,
     )
 
     # Enrich remediation
@@ -155,6 +156,8 @@ def build_finding(
         explanation=explanation,
         technical_evidence=sorted_evidence,
         policy_evidence=policy_evidence,
+        catalog_ref=rule.catalog_ref,
         remediation=remediation,
         limitations=sorted_limitations,
     )
+

@@ -89,3 +89,53 @@ class ApplicabilityError(PolicyEngineError):
 
     def __init__(self, detail: str = "", rule_id: str | None = None) -> None:
         super().__init__("E_APPLICABILITY", detail, rule_id)
+
+
+# ── Catalog Errors ─────────────────────────────────────────────────────────────
+
+class CatalogError(BundleLoadError):
+    """Base class for errors relating to authoritative catalogs."""
+
+    def __init__(self, code: str, detail: str = "", rule_id: str | None = None) -> None:
+        super().__init__(detail, rule_id)
+        self.code = code
+
+
+class CatalogNotFoundError(CatalogError):
+    """A referenced catalog ID does not exist in the bundle."""
+
+    def __init__(self, catalog_id: str, rule_id: str | None = None) -> None:
+        super().__init__(
+            "E_CATALOG_NOT_FOUND",
+            f"Catalog '{catalog_id}' was not found in the loaded policy bundle.",
+            rule_id=rule_id,
+        )
+
+
+class CatalogEntryNotFoundError(CatalogError):
+    """A referenced catalog entry ID does not exist in the catalog."""
+
+    def __init__(self, catalog_id: str, entry_id: str, rule_id: str | None = None) -> None:
+        super().__init__(
+            "E_CATALOG_ENTRY_NOT_FOUND",
+            f"Entry '{entry_id}' was not found in catalog '{catalog_id}'.",
+            rule_id=rule_id,
+        )
+
+
+class CatalogReferenceError(CatalogError):
+    """A catalog_source field reference is invalid or could not be resolved."""
+
+    def __init__(self, detail: str, rule_id: str | None = None) -> None:
+        super().__init__("E_CATALOG_REFERENCE_INVALID", detail, rule_id=rule_id)
+
+
+class CatalogDigestMismatchError(CatalogError):
+    """Catalog content does not match expected SHA-256 digest in bundle.yaml."""
+
+    def __init__(self, expected: str, actual: str) -> None:
+        super().__init__(
+            "E_CATALOG_DIGEST_MISMATCH",
+            f"Catalogs SHA-256 mismatch. Expected {expected}, got {actual}.",
+        )
+

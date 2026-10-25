@@ -1,0 +1,17 @@
+catalog_id: "android_target_sdk"
+catalog_version: "1.0.0"
+authority: "Google"
+description: "Google Play target API level requirements schedule."
+
+entries:
+  - catalog_type: "target_sdk"
+    entry_id: "TARGET_SDK_2024"
+    title: "Google Play Target API Level 2024 Requirement"
+    authority: "Google"
+    document: "Google Play Developer Policy"
+    section: "Target API Level Requirements"
+    url: "https://support.google.com/googleplay/android-developer/answer/11926878"
+    summary: "Apps must target API level 34 (Android 14) or higher by August 31, 2024 to submit updates."
+    min_target_sdk: 34
+    enforcement_date: "2024-08-31"
+    app_type: "all"
