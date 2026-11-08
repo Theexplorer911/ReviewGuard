@@ -1,0 +1,28 @@
+rule_id:       "PERM-AND-001"
+rule_version:  "1.0.0"
+title:         "Dangerous Permissions — Precise Location Access (ACCESS_FINE_LOCATION)"
+platforms:     ["android"]
+min_platform_version: null
+category:      "permissions"
+severity:      "MEDIUM"
+confidence:    "DEFINITIVE"
+
+catalog_ref:
+  catalog: "android_permissions"
+  entry: "android.permission.ACCESS_FINE_LOCATION"
+
+evidence_requirement: "REQUIRED"
+
+conditions:
+  - observation_kind: "uses-permission"
+    operator: "equals"
+    value: "android.permission.ACCESS_FINE_LOCATION"
+
+remediation:
+  summary: "Ensure prominent in-app disclosure and Google Play Data Safety declaration for precise location."
+  steps:
+    - "Display an in-app prominent disclosure explaining location usage before requesting ACCESS_FINE_LOCATION at runtime."
+    - "Verify that precise location is necessary for core features; request ACCESS_COARSE_LOCATION if approximate location suffices."
+    - "Declare Location data collection and sharing in the Google Play Console Data Safety questionnaire."
+  documentation_url: "https://support.google.com/googleplay/android-developer/answer/9799150"
+

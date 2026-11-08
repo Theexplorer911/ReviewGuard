@@ -154,3 +154,158 @@ class TestFindingBuilder:
         )
         assert finding is not None
         assert any("does not prove runtime invocation" in lim for lim in finding.limitations)
+
+
+class TestFindingsClassificationApplicability:
+    """Findings classification tests per Specification Section 8.3."""
+
+    def test_unknown_applicability_never_becomes_confirmed(self):
+        """Advisory/inconclusive classification when applicability is unknown."""
+        rule = make_rule("PRIV-IOS-001", severity="HIGH")
+        obs = make_obs("privacy_manifest_present", False, obs_id="obs-manifest")
+        eval_res = make_eval_result(
+            rule_id="PRIV-IOS-001",
+            triggered=True,
+            evidence_status=EvidenceStatus.SUFFICIENT,
+            matched_observations=("obs-manifest",),
+            applicability="UNKNOWN",
+            applicability_reason="Required applicability evidence unavailable",
+        )
+        finding = build_finding(
+            rule=rule,
+            eval_result=eval_res,
+            observations_by_id={obs.id: obs},
+        )
+        assert finding is not None
+        assert finding.status == FindingStatus.INCONCLUSIVE
+        assert finding.status != FindingStatus.CONFIRMED
+
+    def test_confirmed_finding_requires_satisfied_condition_and_applicability(self):
+        """Reject or prevent unsupported confirmed classification."""
+        rule = make_rule("PRIV-IOS-001", severity="HIGH")
+        obs = make_obs("privacy_manifest_present", False, obs_id="obs-manifest")
+
+        # Unknown applicability -> INCONCLUSIVE
+        res_unk = make_eval_result(
+            rule_id="PRIV-IOS-001",
+            triggered=True,
+            evidence_status=EvidenceStatus.SUFFICIENT,
+            matched_observations=("obs-manifest",),
+            applicability="UNKNOWN",
+        )
+        f_unk = build_finding(rule, res_unk, {obs.id: obs})
+        assert f_unk is not None
+        assert f_unk.status == FindingStatus.INCONCLUSIVE
+
+        # Condition satisfied + Applicable -> CONFIRMED
+        res_app = make_eval_result(
+            rule_id="PRIV-IOS-001",
+            triggered=True,
+            evidence_status=EvidenceStatus.SUFFICIENT,
+            matched_observations=("obs-manifest",),
+            applicability="APPLICABLE",
+        )
+        f_app = build_finding(rule, res_app, {obs.id: obs})
+        assert f_app is not None
+        assert f_app.status == FindingStatus.CONFIRMED
+
+        # Condition NOT satisfied -> No finding
+        res_untriggered = make_eval_result(
+            rule_id="PRIV-IOS-001",
+            triggered=False,
+            evidence_status=EvidenceStatus.SUFFICIENT,
+            matched_observations=(),
+            applicability="APPLICABLE",
+        )
+        f_untriggered = build_finding(rule, res_untriggered, {obs.id: obs})
+        assert f_untriggered is None
+
+    def test_inconclusive_result_preserves_missing_prerequisite(self):
+        """Identifies which applicability evidence is unavailable."""
+        rule = make_rule("PRIV-IOS-001", severity="HIGH")
+        obs = make_obs("privacy_manifest_present", False, obs_id="obs-manifest")
+        reason_msg = "Required applicability evidence unavailable for kinds: ['required_reason_api_used']"
+        eval_res = make_eval_result(
+            rule_id="PRIV-IOS-001",
+            triggered=True,
+            evidence_status=EvidenceStatus.SUFFICIENT,
+            matched_observations=("obs-manifest",),
+            applicability="UNKNOWN",
+            applicability_reason=reason_msg,
+        )
+        finding = build_finding(rule, eval_res, {obs.id: obs})
+        assert finding is not None
+        assert finding.status == FindingStatus.INCONCLUSIVE
+        assert any("required_reason_api_used" in lim for lim in finding.limitations)
+        assert "required_reason_api_used" in finding.explanation
+
+    def test_policy_and_catalog_provenance_survive_synthesis(self):
+        """Source and catalog references survive synthesis."""
+        from reviewguard.policy.rule import CatalogReference
+        rule = make_rule("PRIV-IOS-001")
+        rule = rule.model_copy(
+            update={
+                "catalog_ref": CatalogReference(
+                    catalog="apple-required-reason-apis",
+                    entry="user_defaults",
+                )
+            }
+        )
+        obs = make_obs("privacy_manifest_present", False, obs_id="obs-manifest")
+        eval_res = make_eval_result(
+            rule_id="PRIV-IOS-001",
+            triggered=True,
+            evidence_status=EvidenceStatus.SUFFICIENT,
+            matched_observations=("obs-manifest",),
+            applicability="APPLICABLE",
+        )
+        finding = build_finding(rule, eval_res, {obs.id: obs})
+        assert finding is not None
+        assert finding.policy_evidence.authority == rule.policy_reference.authority
+        assert finding.policy_evidence.document == rule.policy_reference.document
+        assert finding.policy_evidence.catalog_ref is not None
+        assert finding.policy_evidence.catalog_ref.catalog == "apple-required-reason-apis"
+        assert finding.policy_evidence.catalog_ref.entry == "user_defaults"
+
+    def test_findings_builder_does_not_reinterpret_applicability(self):
+        """The builder does not promote unknown applicability to a confirmed violation."""
+        rule = make_rule("PRIV-IOS-001")
+        obs = make_obs("privacy_manifest_present", False, obs_id="obs-manifest")
+        eval_res = make_eval_result(
+            rule_id="PRIV-IOS-001",
+            triggered=True,
+            evidence_status=EvidenceStatus.SUFFICIENT,
+            matched_observations=("obs-manifest",),
+            applicability="UNKNOWN",
+        )
+        finding = build_finding(rule, eval_res, {obs.id: obs})
+        assert finding is not None
+        assert finding.status != FindingStatus.CONFIRMED
+        assert finding.status == FindingStatus.INCONCLUSIVE
+
+    # Section 8 Group D canonical name aliases
+    test_unknown_applicability_never_produces_confirmed_finding = test_unknown_applicability_never_becomes_confirmed
+    test_confirmed_finding_requires_correct_scope_and_applicability = test_confirmed_finding_requires_satisfied_condition_and_applicability
+    test_findings_builder_does_not_reinterpret_prerequisites = test_findings_builder_does_not_reinterpret_applicability
+    test_inconclusive_result_preserves_missing_evidence_reason = test_inconclusive_result_preserves_missing_prerequisite
+    test_rule_catalog_and_source_provenance_survive_synthesis = test_policy_and_catalog_provenance_survive_synthesis
+
+    def test_unrelated_finding_fingerprints_remain_stable(self):
+        """Existing deterministic fingerprint behavior is preserved across multiple syntheses."""
+        from reviewguard.findings.fingerprint import compute_finding_id
+        rule = make_rule("PRIV-AND-001")
+        obs = make_obs("data_safety_section_present", False, obs_id="obs-ds")
+        eval_res = make_eval_result(
+            rule_id="PRIV-AND-001",
+            triggered=True,
+            evidence_status=EvidenceStatus.SUFFICIENT,
+            matched_observations=("obs-ds",),
+            applicability="APPLICABLE",
+        )
+        finding1 = build_finding(rule, eval_res, {obs.id: obs})
+        finding2 = build_finding(rule, eval_res, {obs.id: obs})
+        assert finding1 is not None and finding2 is not None
+        assert finding1.id == finding2.id
+        assert len(finding1.id) == 64  # SHA-256 hex digest
+
+

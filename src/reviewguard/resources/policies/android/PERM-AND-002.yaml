@@ -1,0 +1,28 @@
+rule_id:       "PERM-AND-002"
+rule_version:  "1.0.0"
+title:         "Dangerous Permissions — Hardware Camera Access (CAMERA)"
+platforms:     ["android"]
+min_platform_version: null
+category:      "permissions"
+severity:      "MEDIUM"
+confidence:    "DEFINITIVE"
+
+catalog_ref:
+  catalog: "android_permissions"
+  entry: "android.permission.CAMERA"
+
+evidence_requirement: "REQUIRED"
+
+conditions:
+  - observation_kind: "uses-permission"
+    operator: "equals"
+    value: "android.permission.CAMERA"
+
+remediation:
+  summary: "Request CAMERA permission at runtime with clear user-facing context."
+  steps:
+    - "Request CAMERA permission only when the user explicitly triggers a photo or video feature."
+    - "Handle permission denial gracefully without disabling unrelated app functions."
+    - "Declare Camera access in the Google Play Console Data Safety questionnaire if images or video data are transmitted or stored."
+  documentation_url: "https://support.google.com/googleplay/android-developer/answer/9799150"
+

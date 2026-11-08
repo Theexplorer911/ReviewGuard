@@ -15,6 +15,13 @@ policy_reference:
 
 evidence_requirement: "REQUIRED"
 
+applicability:
+  mode: "evidence_required"
+  prerequisite_logic: "any_of"
+  target_scope: "app_root"
+  evidence_kinds:
+    - "required_reason_api_used"
+
 conditions:
   - observation_kind: "privacy_manifest_present"
     operator: "equals"

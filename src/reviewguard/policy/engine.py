@@ -13,7 +13,7 @@ Contract:
 from __future__ import annotations
 
 from reviewguard.domain.models import Observation, ScanResult
-from reviewguard.policy.applicability import is_applicable
+from reviewguard.policy.applicability import Applicability, evaluate_applicability
 from reviewguard.policy.conditions import evaluate_condition
 from reviewguard.policy.errors import OperatorTypeMismatchError, UnknownOperatorError
 from reviewguard.policy.evidence import _extract_required_kinds, classify_evidence
@@ -71,8 +71,8 @@ def _evaluate_rule(
     Step 4: Return RuleEvaluationResult.
     """
     # Step 1: Applicability
-    applicable, skip_reason = is_applicable(rule, scan_result)
-    if not applicable:
+    applicability, app_reason = evaluate_applicability(rule, scan_result)
+    if applicability == Applicability.NOT_APPLICABLE:
         return RuleEvaluationResult(
             rule_id=rule.rule_id,
             rule_version=rule.rule_version,
@@ -81,7 +81,9 @@ def _evaluate_rule(
             matched_observations=(),
             gap_reasons=(),
             skipped=True,
-            skip_reason=skip_reason,
+            skip_reason=app_reason,
+            applicability=Applicability.NOT_APPLICABLE,
+            applicability_reason=app_reason,
         )
 
     # Step 2: Evaluate conditions (AND — short-circuit on first False)
@@ -122,6 +124,8 @@ def _evaluate_rule(
         gap_reasons=gap_reasons,
         skipped=False,
         skip_reason=None,
+        applicability=applicability,
+        applicability_reason=app_reason,
     )
 
 

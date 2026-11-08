@@ -53,6 +53,7 @@ SUPPORTED_OPERATORS: frozenset[str] = frozenset({
     "exists",
     "in",
     "greater_than",
+    "less_than",
     "regex_match",
 })
 
@@ -108,6 +109,67 @@ TopLevelCondition = Annotated[
 
 # ── Rule ───────────────────────────────────────────────────────────────────────
 
+SUPPORTED_APPLICABILITY_MODES: frozenset[str] = frozenset({
+    "always",
+    "evidence_required",
+})
+
+SUPPORTED_PREREQUISITE_LOGIC: frozenset[str] = frozenset({
+    "any_of",
+    "all_of",
+})
+
+
+class ApplicabilitySpec(DomainModel):
+    """Explicit applicability prerequisites for a compliance rule."""
+
+    mode: str = "always"
+    prerequisite_logic: str = "any_of"
+    evidence_kinds: tuple[str, ...] = ()
+    target_scope: str | None = None
+
+    @field_validator("mode")
+    @classmethod
+    def _validate_mode(cls, v: str) -> str:
+        if v not in SUPPORTED_APPLICABILITY_MODES:
+            raise ValueError(
+                f"Unsupported applicability mode '{v}'. "
+                f"Supported: {sorted(SUPPORTED_APPLICABILITY_MODES)}"
+            )
+        return v
+
+    @field_validator("prerequisite_logic")
+    @classmethod
+    def _validate_prerequisite_logic(cls, v: str) -> str:
+        if v not in SUPPORTED_PREREQUISITE_LOGIC:
+            raise ValueError(
+                f"Unsupported prerequisite logic '{v}'. "
+                f"Supported: {sorted(SUPPORTED_PREREQUISITE_LOGIC)}"
+            )
+        return v
+
+    @field_validator("target_scope")
+    @classmethod
+    def _validate_target_scope(cls, v: str | None) -> str | None:
+        if v is not None and (not isinstance(v, str) or not v.strip()):
+            raise ValueError(f"Invalid target scope selector in applicability: {v!r}")
+        return v
+
+    @field_validator("evidence_kinds")
+    @classmethod
+    def _validate_evidence_kinds(cls, v: tuple[str, ...]) -> tuple[str, ...]:
+        for k in v:
+            if not k or not isinstance(k, str) or not k.strip():
+                raise ValueError(f"Invalid evidence selector in applicability: {k!r}")
+        return v
+
+    @model_validator(mode="after")
+    def _validate_mode_requirements(self) -> "ApplicabilitySpec":
+        if self.mode == "evidence_required" and len(self.evidence_kinds) == 0:
+            raise ValueError("Applicability mode 'evidence_required' requires non-empty 'evidence_kinds'.")
+        return self
+
+
 class Rule(DomainModel):
     """A single declarative compliance rule."""
     rule_id: str
@@ -121,6 +183,7 @@ class Rule(DomainModel):
     policy_reference: PolicyReference
     catalog_ref: CatalogReference | None = None
     evidence_requirement: Literal["REQUIRED", "BEST_EFFORT", "ADVISORY"]
+    applicability: ApplicabilitySpec | None = None
     conditions: tuple[Union[AnyOfCondition, Condition], ...]
     remediation: Remediation
 
@@ -185,3 +248,5 @@ class RuleEvaluationResult(DomainModel):
     gap_reasons:          tuple[str, ...]   # CoverageGap.reason values
     skipped:              bool = False
     skip_reason:          str | None = None
+    applicability:        str = "APPLICABLE"  # APPLICABLE | NOT_APPLICABLE | UNKNOWN
+    applicability_reason: str | None = None

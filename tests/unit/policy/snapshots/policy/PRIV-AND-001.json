@@ -1,1 +1,1 @@
-{"evidence_status":"SUFFICIENT","gap_reasons":[],"matched_observations":["sha256-data_safety_section_present-False"],"rule_id":"PRIV-AND-001","rule_version":"1.0.0","skip_reason":null,"skipped":false,"triggered":true}
+{"applicability":"APPLICABLE","applicability_reason":null,"evidence_status":"SUFFICIENT","gap_reasons":[],"matched_observations":["sha256-data_safety_section_present-False"],"rule_id":"PRIV-AND-001","rule_version":"1.0.0","skip_reason":null,"skipped":false,"triggered":true}

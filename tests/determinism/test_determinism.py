@@ -67,3 +67,169 @@ def test_ipa_extraction_determinism():
     assert out1 == out2
     assert isinstance(out1, str)
     assert out1.endswith("\n")
+
+
+def test_e2e_pipeline_determinism():
+    """Verify determinism across the full pipeline for all E2E fixtures."""
+    from pathlib import Path
+    from reviewguard.domain.models import ScanLimits, ScanOptions
+    from reviewguard.findings.engine import synthesize_findings
+    from reviewguard.policy.engine import evaluate
+    from reviewguard.policy.loader import load_bundle
+    from reviewguard.reporting.assembler import assemble_compliance_report
+    from reviewguard.reporting.serialization import verify_report_integrity
+    from reviewguard.scanning.service import scan
+
+    fixtures_dir = Path("fixtures/ipa/e2e")
+    fixtures = [
+        fixtures_dir / "missing_manifest.ipa",
+        fixtures_dir / "valid_manifest.ipa",
+        fixtures_dir / "malformed_manifest.ipa",
+    ]
+
+    bundle = load_bundle()
+    options = ScanOptions(platform="ios", limits=ScanLimits())
+
+    for fixture_path in fixtures:
+        assert fixture_path.exists(), f"Fixture {fixture_path} not found"
+
+        # Run 1
+        scan1 = scan(fixture_path, options)
+        eval1 = evaluate(scan1, bundle)
+        findings1 = synthesize_findings(scan1, bundle, eval1)
+        report1 = assemble_compliance_report(
+            scan1,
+            findings1,
+            bundle,
+            artifact_name=fixture_path.name,
+            generated_at="2026-10-25T00:00:00Z",
+            report_id="e2e-det-001",
+        )
+
+        # Run 2
+        scan2 = scan(fixture_path, options)
+        eval2 = evaluate(scan2, bundle)
+        findings2 = synthesize_findings(scan2, bundle, eval2)
+        report2 = assemble_compliance_report(
+            scan2,
+            findings2,
+            bundle,
+            artifact_name=fixture_path.name,
+            generated_at="2026-10-25T00:00:00Z",
+            report_id="e2e-det-001",
+        )
+
+        # 1. Compare artifact digest
+        assert scan1.artifact_sha256 == scan2.artifact_sha256
+        assert scan1.to_canonical_json() == scan2.to_canonical_json()
+
+        # 2. Compare rule outcomes and applicability
+        assert len(eval1) == len(eval2)
+        for r1, r2 in zip(eval1, eval2):
+            assert r1.rule_id == r2.rule_id
+            assert r1.triggered == r2.triggered
+            assert r1.applicability == r2.applicability
+            assert r1.applicability_reason == r2.applicability_reason
+            assert r1.evidence_status == r2.evidence_status
+            assert r1.matched_observations == r2.matched_observations
+            assert r1.gap_reasons == r2.gap_reasons
+
+        # 3. Compare finding IDs, status, and evidence references
+        assert len(findings1.findings) == len(findings2.findings)
+        for f1, f2 in zip(findings1.findings, findings2.findings):
+            assert f1.id == f2.id
+            assert f1.status == f2.status
+            assert f1.severity == f2.severity
+            assert f1.rule_id == f2.rule_id
+            assert [e.observation_id for e in f1.technical_evidence] == [e.observation_id for e in f2.technical_evidence]
+            assert f1.policy_evidence == f2.policy_evidence
+
+        # 4. Compare canonical substantive report and integrity hash
+        assert report1.to_canonical_json() == report2.to_canonical_json()
+        assert report1.metadata.integrity_hash == report2.metadata.integrity_hash
+        assert verify_report_integrity(report1) is True
+        assert verify_report_integrity(report2) is True
+
+
+def test_android_e2e_pipeline_determinism():
+    """Verify determinism across the full Android pipeline for APK E2E fixtures."""
+    from pathlib import Path
+    from reviewguard.domain.models import ScanLimits, ScanOptions
+    from reviewguard.findings.engine import synthesize_findings
+    from reviewguard.policy.engine import evaluate
+    from reviewguard.policy.loader import load_bundle
+    from reviewguard.reporting.assembler import assemble_compliance_report
+    from reviewguard.reporting.serialization import verify_report_integrity
+    from reviewguard.scanning.service import scan
+
+    fixtures_dir = Path("tests/fixtures/apk/e2e")
+    if not fixtures_dir.exists():
+        fixtures_dir = Path("fixtures/apk/e2e")
+
+    fixtures = [
+        fixtures_dir / "minimal_valid.apk",
+        fixtures_dir / "complex_valid.apk",
+    ]
+
+    bundle = load_bundle()
+    options = ScanOptions(platform="android", limits=ScanLimits())
+
+    for fixture_path in fixtures:
+        assert fixture_path.exists(), f"Fixture {fixture_path} not found"
+
+        # Run 1
+        scan1 = scan(fixture_path, options)
+        eval1 = evaluate(scan1, bundle)
+        findings1 = synthesize_findings(scan1, bundle, eval1)
+        report1 = assemble_compliance_report(
+            scan1,
+            findings1,
+            bundle,
+            artifact_name=fixture_path.name,
+            generated_at="2026-10-29T12:00:00Z",
+            report_id="e2e-and-det-001",
+        )
+
+        # Run 2
+        scan2 = scan(fixture_path, options)
+        eval2 = evaluate(scan2, bundle)
+        findings2 = synthesize_findings(scan2, bundle, eval2)
+        report2 = assemble_compliance_report(
+            scan2,
+            findings2,
+            bundle,
+            artifact_name=fixture_path.name,
+            generated_at="2026-10-29T12:00:00Z",
+            report_id="e2e-and-det-001",
+        )
+
+        # 1. Compare artifact digest and canonical scan result
+        assert scan1.artifact_sha256 == scan2.artifact_sha256
+        assert scan1.to_canonical_json() == scan2.to_canonical_json()
+
+        # 2. Compare rule outcomes, status, and matched observations
+        assert len(eval1) == len(eval2)
+        for r1, r2 in zip(eval1, eval2):
+            assert r1.rule_id == r2.rule_id
+            assert r1.triggered == r2.triggered
+            assert r1.applicability == r2.applicability
+            assert r1.applicability_reason == r2.applicability_reason
+            assert r1.evidence_status == r2.evidence_status
+            assert r1.matched_observations == r2.matched_observations
+            assert r1.gap_reasons == r2.gap_reasons
+
+        # 3. Compare findings
+        assert len(findings1.findings) == len(findings2.findings)
+        for f1, f2 in zip(findings1.findings, findings2.findings):
+            assert f1.id == f2.id
+            assert f1.status == f2.status
+            assert f1.severity == f2.severity
+            assert f1.rule_id == f2.rule_id
+            assert [e.observation_id for e in f1.technical_evidence] == [e.observation_id for e in f2.technical_evidence]
+
+        # 4. Compare canonical substantive report and integrity hash
+        assert report1.to_canonical_json() == report2.to_canonical_json()
+        assert report1.metadata.integrity_hash == report2.metadata.integrity_hash
+        assert verify_report_integrity(report1) is True
+        assert verify_report_integrity(report2) is True
+

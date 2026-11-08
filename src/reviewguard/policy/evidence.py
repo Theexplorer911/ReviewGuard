@@ -42,6 +42,18 @@ def _is_gap_relevant_to_condition(
     if isinstance(cond, AnyOfCondition):
         return any(_is_gap_relevant_to_condition(gap, c) for c in cond.any_of)
 
+    if (
+        cond.observation_kind.startswith("privacy_manifest")
+        or cond.observation_kind.startswith("NSPrivacy")
+    ) and "PrivacyInfo.xcprivacy" in gap.locator:
+        return True
+
+    if (
+        cond.observation_kind.startswith("data_safety")
+        and ("data_safety" in gap.locator.lower() or "datasafety" in gap.locator.lower())
+    ):
+        return True
+
     gap_prefix  = _kind_prefix(gap.locator)
     kind_prefix = _kind_prefix(cond.observation_kind)
     return gap_prefix == kind_prefix

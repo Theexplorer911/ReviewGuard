@@ -46,3 +46,10 @@ def test_golden_ios_extractors(sample_ipa_bytes: bytes):
     sig_out = IosCodeSignaturePresenceExtractor().run(view, ctx)
     gap_locators = [g.locator for g in sig_out.coverage_gaps]
     assert "embedded.mobileprovision#Entitlements" in gap_locators
+
+    # 4. Privacy manifest absence on minimal fixture
+    priv_out = IosPrivacyManifestExtractor().run(view, ctx)
+    assert len(priv_out.observations) == 1
+    assert priv_out.observations[0].kind == "privacy_manifest_present"
+    assert priv_out.observations[0].value is False
+    assert priv_out.observations[0].locator == "PrivacyInfo.xcprivacy"

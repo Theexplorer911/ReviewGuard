@@ -83,3 +83,21 @@ class AppBundleView:
 
     def get_diagnostics(self) -> List[Diagnostic]:
         return list(self._diagnostics)
+
+    def get_entry_gap(self, rel_path: str) -> Optional[str]:
+        """Check if an entry or its parent scope has a recorded coverage gap in the reader index."""
+        target = self._resolve(rel_path)
+        if hasattr(self.reader, "gaps"):
+            for path, reason in self.reader.gaps:
+                if path == target or path == self._scope:
+                    return reason
+        return None
+
+    @property
+    def is_scope_complete(self) -> bool:
+        """Returns False if any archive index gaps affect this bundle's scope."""
+        if hasattr(self.reader, "gaps"):
+            for path, _ in self.reader.gaps:
+                if path == self._scope:
+                    return False
+        return True

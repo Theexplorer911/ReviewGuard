@@ -1,0 +1,1 @@
+{"applicability":"APPLICABLE","applicability_reason":null,"evidence_status":"SUFFICIENT","gap_reasons":[],"matched_observations":["sha256-uses-permission-android.permissi"],"rule_id":"PERM-AND-002","rule_version":"1.0.0","skip_reason":null,"skipped":false,"triggered":true}

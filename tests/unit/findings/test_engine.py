@@ -79,8 +79,15 @@ class TestFindingsEngine:
             locator="Payload/TestApp.app/Info.plist#Privacy",
             source_path="Payload/TestApp.app/Info.plist",
         )
+        obs_rr = make_obs(
+            kind="required_reason_api_used",
+            value=True,
+            obs_id="obs-rr-used",
+            locator="Payload/TestApp.app/Binary#NSUserDefaults",
+            source_path="Payload/TestApp.app/Binary",
+        )
         scan = make_scan_result(
-            observations=(obs,),
+            observations=(obs, obs_rr),
             artifact_kind="ipa",
         )
 

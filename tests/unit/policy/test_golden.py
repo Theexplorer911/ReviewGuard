@@ -33,7 +33,10 @@ def _make_triggering_scan(rule_id: str, platform: str):
     """Return a minimal ScanResult designed to trigger each known rule."""
     if rule_id == "PRIV-IOS-001":
         return make_scan_result(
-            observations=[make_observation("privacy_manifest_present", False)],
+            observations=[
+                make_observation("privacy_manifest_present", False),
+                make_observation("required_reason_api_used", True),
+            ],
             platform=platform,
         )
     if rule_id == "PRIV-IOS-002":
@@ -48,6 +51,26 @@ def _make_triggering_scan(rule_id: str, platform: str):
     if rule_id == "PRIV-AND-001":
         return make_scan_result(
             observations=[make_observation("data_safety_section_present", False)],
+            platform=platform,
+        )
+    if rule_id == "SDK-AND-001":
+        return make_scan_result(
+            observations=[make_observation("targetSdkVersion", 33)],
+            platform=platform,
+        )
+    if rule_id == "PERM-AND-001":
+        return make_scan_result(
+            observations=[make_observation("uses-permission", "android.permission.ACCESS_FINE_LOCATION")],
+            platform=platform,
+        )
+    if rule_id == "PERM-AND-002":
+        return make_scan_result(
+            observations=[make_observation("uses-permission", "android.permission.CAMERA")],
+            platform=platform,
+        )
+    if rule_id == "PERM-AND-003":
+        return make_scan_result(
+            observations=[make_observation("uses-permission", "android.permission.READ_CONTACTS")],
             platform=platform,
         )
     # Fallback: empty scan

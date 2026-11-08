@@ -18,7 +18,7 @@ from reviewguard.findings.models import (
     TechnicalEvidence,
 )
 from reviewguard.findings.remediation import enrich_remediation
-from reviewguard.policy.rule import EvidenceStatus, Rule, RuleEvaluationResult
+from reviewguard.policy.rule import Condition, EvidenceStatus, Rule, RuleEvaluationResult
 
 
 _STATIC_SYMBOL_LIMITATION = (
@@ -29,12 +29,20 @@ _STATIC_SYMBOL_LIMITATION = (
 def should_produce_finding(
     rule: Rule,
     eval_result: RuleEvaluationResult,
+    observations_by_id: dict[str, Observation] | None = None,
 ) -> tuple[bool, FindingStatus | None]:
     """Determine if an evaluated rule warrants a finding and what its status should be."""
     if eval_result.skipped:
         return False, None
 
+    # Not applicable -> no violation for this requirement
+    if getattr(eval_result, "applicability", "APPLICABLE") == "NOT_APPLICABLE":
+        return False, None
+
     if eval_result.triggered:
+        # If applicability is unknown, do not produce a confirmed violation
+        if getattr(eval_result, "applicability", "APPLICABLE") == "UNKNOWN":
+            return True, FindingStatus.INCONCLUSIVE
         if eval_result.evidence_status == EvidenceStatus.SUFFICIENT:
             return True, FindingStatus.CONFIRMED
         return True, FindingStatus.POTENTIAL
@@ -44,6 +52,19 @@ def should_produce_finding(
         eval_result.evidence_status == EvidenceStatus.PARTIAL
         and rule.evidence_requirement == "REQUIRED"
     ):
+        # If the condition was disproved by observed facts (e.g. manifest observed present),
+        # technical state is known and compliance is established.
+        # Only synthesize INCONCLUSIVE when the relevant observation kinds were missing/unknown.
+        if observations_by_id is not None:
+            rule_kinds = set()
+            for c in rule.conditions:
+                if isinstance(c, Condition):
+                    rule_kinds.add(c.observation_kind)
+                elif hasattr(c, "any_of"):
+                    rule_kinds.update(sc.observation_kind for sc in c.any_of)
+            has_observed_kind = any(obs.kind in rule_kinds for obs in observations_by_id.values())
+            if has_observed_kind:
+                return False, None
         return True, FindingStatus.INCONCLUSIVE
 
     # Clean pass or best-effort / absent non-applicability
@@ -68,10 +89,10 @@ def generate_explanation(
             f"Evidence is partial due to coverage limitations: {lim_str}."
         )
     # INCONCLUSIVE
-    lim_str = ", ".join(limitations) if limitations else "coverage gaps"
+    lim_str = ", ".join(limitations) if limitations else "coverage gaps or unproven applicability"
     return (
         f"Evaluation inconclusive for rule {rule.rule_id} ({rule.title}). "
-        f"Compliance could not be definitively verified due to coverage gaps: {lim_str}."
+        f"Compliance could not be definitively verified due to: {lim_str}."
     )
 
 
@@ -81,7 +102,7 @@ def build_finding(
     observations_by_id: dict[str, Observation],
 ) -> Finding | None:
     """Synthesize a Finding for an evaluated rule, or return None if compliant/skipped."""
-    warrants_finding, status = should_produce_finding(rule, eval_result)
+    warrants_finding, status = should_produce_finding(rule, eval_result, observations_by_id)
     if not warrants_finding or status is None:
         return None
 
@@ -104,10 +125,13 @@ def build_finding(
         )
     )
 
-    # Collect limitations: gap reasons + static symbol notices
+    # Collect limitations: gap reasons + static symbol notices + unproven applicability
     limitations_set = set(eval_result.gap_reasons)
     if any(e.nature == EvidenceNature.STATIC_SYMBOL_REFERENCE for e in sorted_evidence):
         limitations_set.add(_STATIC_SYMBOL_LIMITATION)
+    if getattr(eval_result, "applicability", "APPLICABLE") == "UNKNOWN":
+        app_reason = getattr(eval_result, "applicability_reason", None)
+        limitations_set.add(app_reason or "requirement applicability unproven")
     sorted_limitations = tuple(sorted(limitations_set))
 
     # Build policy evidence

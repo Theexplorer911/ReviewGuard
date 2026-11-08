@@ -257,3 +257,129 @@ class TestLoadedBundleIntegration:
         results = evaluate(scan, bundle)
         assert len(results) == 1
         assert results[0].triggered is True
+
+
+class TestRuleOutcomeBehavior:
+    """Decision table and outcome tests per Specification Section 8.2."""
+
+    def test_manifest_present_never_triggers_missing_manifest_rule(self):
+        """privacy_manifest_present = true -> No missing-manifest violation."""
+        rule = _make_rule()
+        obs = make_observation("privacy_manifest_present", True)
+        scan = make_scan_result(observations=[obs], platform="ipa")
+        bundle = _make_bundle([rule])
+        results = evaluate(scan, bundle)
+        assert results[0].triggered is False
+
+    def test_absent_manifest_unknown_applicability_not_confirmed(self):
+        """Explicit absence and applicability UNKNOWN -> No confirmed compliance violation."""
+        from reviewguard.policy.rule import ApplicabilitySpec
+        rule = _make_rule().model_copy(
+            update={
+                "applicability": ApplicabilitySpec(
+                    mode="evidence_required",
+                    evidence_kinds=("required_reason_api_used",),
+                )
+            }
+        )
+        obs = make_observation("privacy_manifest_present", False)
+        scan = make_scan_result(observations=[obs], platform="ipa")
+        bundle = _make_bundle([rule])
+        results = evaluate(scan, bundle)
+        assert results[0].triggered is True
+        assert results[0].applicability == "UNKNOWN"
+
+    def test_absent_manifest_applicable_produces_confirmed_outcome(self):
+        """Explicit absence and supported APPLICABLE evidence -> Confirmed outcome."""
+        from reviewguard.policy.rule import ApplicabilitySpec
+        rule = _make_rule().model_copy(
+            update={
+                "applicability": ApplicabilitySpec(
+                    mode="evidence_required",
+                    evidence_kinds=("required_reason_api_used",),
+                )
+            }
+        )
+        obs_manifest = make_observation("privacy_manifest_present", False)
+        obs_rr = make_observation("required_reason_api_used", True)
+        scan = make_scan_result(observations=[obs_manifest, obs_rr], platform="ipa")
+        bundle = _make_bundle([rule])
+        results = evaluate(scan, bundle)
+        assert results[0].triggered is True
+        assert results[0].applicability == "APPLICABLE"
+        assert results[0].evidence_status == EvidenceStatus.SUFFICIENT
+
+    def test_absent_manifest_not_applicable_produces_no_violation(self):
+        """Explicit absence and supported NOT_APPLICABLE evidence -> No violation for this rule."""
+        from reviewguard.policy.rule import ApplicabilitySpec
+        rule = _make_rule(rule_id="PRIV-IOS-001").model_copy(
+            update={
+                "applicability": ApplicabilitySpec(
+                    mode="evidence_required",
+                    evidence_kinds=("required_reason_api_used",),
+                )
+            }
+        )
+        obs_manifest = make_observation("privacy_manifest_present", False)
+        obs_not_app = make_observation("PRIV-IOS-001_applicable", False)
+        scan = make_scan_result(observations=[obs_manifest, obs_not_app], platform="ipa")
+        bundle = _make_bundle([rule])
+        results = evaluate(scan, bundle)
+        assert results[0].skipped is True
+        assert results[0].triggered is False
+        assert results[0].applicability == "NOT_APPLICABLE"
+
+    def test_unknown_manifest_presence_is_not_confirmed_absence(self):
+        """No absence fact and relevant coverage gap -> Inconclusive result (not confirmed absence)."""
+        rule = _make_rule()
+        gap = make_gap(locator="PrivacyInfo.xcprivacy", reason="archive_entry_encrypted")
+        scan = make_scan_result(observations=[], gaps=[gap], platform="ipa")
+        bundle = _make_bundle([rule])
+        results = evaluate(scan, bundle)
+        assert results[0].triggered is False
+        assert results[0].evidence_status == EvidenceStatus.PARTIAL
+
+    def test_presence_survives_manifest_parse_failure(self):
+        """Presence fact plus a manifest parsing gap -> Missing-manifest condition does not trigger."""
+        rule = _make_rule()
+        obs = make_observation("privacy_manifest_present", True)
+        gap = make_gap(locator="PrivacyInfo.xcprivacy", reason="parse_error")
+        scan = make_scan_result(observations=[obs], gaps=[gap], platform="ipa")
+        bundle = _make_bundle([rule])
+        results = evaluate(scan, bundle)
+        assert results[0].triggered is False
+
+    def test_missing_evidence_does_not_become_false(self):
+        """Applicability evaluator receives insufficient information -> Preserves UNKNOWN (not false)."""
+        from reviewguard.policy.rule import ApplicabilitySpec
+        rule = _make_rule().model_copy(
+            update={
+                "applicability": ApplicabilitySpec(
+                    mode="evidence_required",
+                    evidence_kinds=("required_reason_api_used",),
+                )
+            }
+        )
+        scan = make_scan_result(observations=[], platform="ipa")
+        bundle = _make_bundle([rule])
+        results = evaluate(scan, bundle)
+        assert results[0].applicability == "UNKNOWN"
+        assert results[0].applicability != "NOT_APPLICABLE"
+
+    def test_unrelated_rule_outcomes_remain_unchanged(self):
+        """Evaluating unrelated rule (e.g. Android rule on APK) is unchanged by iOS applicability changes."""
+        from reviewguard.policy.loader import load_bundle
+        bundle = load_bundle()
+        obs = make_observation(
+            "data_safety_section_present",
+            False,
+            locator="GooglePlay/DataSafety",
+            source_path="GooglePlay/DataSafety",
+        )
+        scan = make_scan_result(observations=[obs], platform="apk")
+        results = evaluate(scan, bundle)
+        and_res = next(r for r in results if r.rule_id == "PRIV-AND-001")
+        assert and_res.triggered is True
+        assert and_res.applicability == "APPLICABLE"
+
+

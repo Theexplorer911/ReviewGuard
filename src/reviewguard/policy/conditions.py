@@ -127,6 +127,19 @@ def _apply_operator(
             )
         return obs_value > rule_value
 
+    if operator == "less_than":
+        if not isinstance(obs_value, int) or isinstance(obs_value, bool):
+            raise OperatorTypeMismatchError(
+                detail=f"less_than: observation value must be int, got {type(obs_value).__name__!r}",
+                rule_id=rule_id,
+            )
+        if not isinstance(rule_value, int) or isinstance(rule_value, bool):
+            raise OperatorTypeMismatchError(
+                detail=f"less_than: rule value must be int, got {type(rule_value).__name__!r}",
+                rule_id=rule_id,
+            )
+        return obs_value < rule_value
+
     if operator == "regex_match":
         if not isinstance(obs_value, str):
             raise OperatorTypeMismatchError(

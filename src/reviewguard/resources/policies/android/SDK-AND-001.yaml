@@ -1,0 +1,32 @@
+rule_id:       "SDK-AND-001"
+rule_version:  "1.0.0"
+title:         "Google Play Target API Level — Target SDK Below Minimum Requirement"
+platforms:     ["android"]
+min_platform_version: null
+category:      "target_sdk"
+severity:      "HIGH"
+confidence:    "DEFINITIVE"
+
+catalog_ref:
+  catalog: "android_target_sdk"
+  entry: "TARGET_SDK_2024"
+
+evidence_requirement: "REQUIRED"
+
+conditions:
+  - observation_kind: "targetSdkVersion"
+    operator: "less_than"
+    catalog_source:
+      catalog: "android_target_sdk"
+      entry: "TARGET_SDK_2024"
+      field: "min_target_sdk"
+
+remediation:
+  summary: "Update targetSdkVersion in build.gradle to meet the Google Play target API level requirement."
+  steps:
+    - "Open your app module's build.gradle or build.gradle.kts file."
+    - "Update targetSdk (or targetSdkVersion) to 34 (Android 14) or higher."
+    - "Review and verify Android 14 runtime behavior changes (e.g., foreground service types, full-screen intent permissions)."
+    - "Recompile and generate a new release build."
+  documentation_url: "https://support.google.com/googleplay/android-developer/answer/11926878"
+

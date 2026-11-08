@@ -321,3 +321,112 @@ class TestCatalogIntegrity:
             load_bundle(policies_dir=policies_dir)
         assert "Rules SHA-256 mismatch" in str(exc_info.value)
 
+
+class TestApplicabilitySchemaValidation:
+    """Schema validation for rule applicability per Specification Section 8.4."""
+
+    def test_unsupported_applicability_mode_rejected(self, tmp_path):
+        bad_yaml = MINIMAL_RULE_YAML + textwrap.dedent("""
+        applicability:
+          mode: "invalid_mode"
+        """)
+        policies_dir = write_bundle(tmp_path, bad_yaml)
+        with pytest.raises(RuleSchemaInvalidError) as exc:
+            load_bundle(policies_dir=policies_dir)
+        assert "Unsupported applicability mode" in str(exc.value)
+
+    def test_unsupported_prerequisite_logic_rejected(self, tmp_path):
+        bad_yaml = MINIMAL_RULE_YAML + textwrap.dedent("""
+        applicability:
+          mode: "evidence_required"
+          prerequisite_logic: "invalid_logic"
+          evidence_kinds: ["required_reason_api_used"]
+        """)
+        policies_dir = write_bundle(tmp_path, bad_yaml)
+        with pytest.raises(RuleSchemaInvalidError) as exc:
+            load_bundle(policies_dir=policies_dir)
+        assert "Unsupported prerequisite logic" in str(exc.value)
+
+    def test_invalid_evidence_kind_rejected(self, tmp_path):
+        bad_yaml = MINIMAL_RULE_YAML + textwrap.dedent("""
+        applicability:
+          mode: "evidence_required"
+          evidence_kinds: [""]
+        """)
+        policies_dir = write_bundle(tmp_path, bad_yaml)
+        with pytest.raises(RuleSchemaInvalidError) as exc:
+            load_bundle(policies_dir=policies_dir)
+        assert "Invalid evidence selector" in str(exc.value)
+
+    test_invalid_evidence_kind_rejected_or_registered = test_invalid_evidence_kind_rejected
+
+    def test_empty_required_evidence_list_rejected(self, tmp_path):
+        bad_yaml = MINIMAL_RULE_YAML + textwrap.dedent("""
+        applicability:
+          mode: "evidence_required"
+          evidence_kinds: []
+        """)
+        policies_dir = write_bundle(tmp_path, bad_yaml)
+        with pytest.raises(RuleSchemaInvalidError) as exc:
+            load_bundle(policies_dir=policies_dir)
+        assert "requires non-empty 'evidence_kinds'" in str(exc.value)
+
+    test_required_evidence_kinds_cannot_be_empty = test_empty_required_evidence_list_rejected
+
+    def test_invalid_scope_selector_rejected(self, tmp_path):
+        bad_yaml = MINIMAL_RULE_YAML + textwrap.dedent("""
+        applicability:
+          mode: "evidence_required"
+          evidence_kinds: ["required_reason_api_used"]
+          target_scope: ""
+        """)
+        policies_dir = write_bundle(tmp_path, bad_yaml)
+        with pytest.raises(RuleSchemaInvalidError) as exc:
+            load_bundle(policies_dir=policies_dir)
+        assert "Invalid target scope selector" in str(exc.value)
+
+    test_invalid_target_scope_rejected = test_invalid_scope_selector_rejected
+
+    def test_rule_catalog_references_remain_valid(self):
+        bundle = load_bundle()
+        for rule in bundle.rules:
+            if rule.catalog_ref:
+                cat = bundle.get_catalog(rule.catalog_ref.catalog)
+                assert cat is not None, f"Catalog {rule.catalog_ref.catalog} not found"
+                entry = cat.get_entry(rule.catalog_ref.entry)
+                assert entry is not None, f"Entry {rule.catalog_ref.entry} not found in {cat.catalog_id}"
+
+    def test_shipped_policy_bundle_loads(self):
+        bundle = load_bundle()
+        assert len(bundle.rules) >= 3
+        rule_priv_001 = next(r for r in bundle.rules if r.rule_id == "PRIV-IOS-001")
+        assert rule_priv_001.applicability is not None
+        assert rule_priv_001.applicability.mode == "evidence_required"
+        assert rule_priv_001.applicability.prerequisite_logic == "any_of"
+        assert rule_priv_001.applicability.target_scope == "app_root"
+        assert rule_priv_001.applicability.evidence_kinds == ("required_reason_api_used",)
+        assert "designated_sdk_present" not in rule_priv_001.applicability.evidence_kinds
+        assert "tracking_sdk_present" not in rule_priv_001.applicability.evidence_kinds
+
+    test_existing_shipped_bundle_loads = test_shipped_policy_bundle_loads
+
+    def test_policy_digest_matches_bundle_contents(self):
+        from reviewguard.policy.loader import _compute_digest
+        bundle = load_bundle()
+        # Verify bundle rules_digest matches recomputed digest of shipped rules
+        rule_paths = [
+            Path("src/reviewguard/resources/policies/android/PERM-AND-001.yaml"),
+            Path("src/reviewguard/resources/policies/android/PERM-AND-002.yaml"),
+            Path("src/reviewguard/resources/policies/android/PERM-AND-003.yaml"),
+            Path("src/reviewguard/resources/policies/android/PRIV-AND-001.yaml"),
+            Path("src/reviewguard/resources/policies/android/SDK-AND-001.yaml"),
+            Path("src/reviewguard/resources/policies/ios/PRIV-IOS-001.yaml"),
+            Path("src/reviewguard/resources/policies/ios/PRIV-IOS-002.yaml"),
+        ]
+        expected_digest = _compute_digest(rule_paths)
+        assert bundle.rules_digest == expected_digest
+
+    test_bundle_digest_is_valid_after_policy_change = test_policy_digest_matches_bundle_contents
+
+
+

@@ -1,0 +1,28 @@
+rule_id:       "PERM-AND-003"
+rule_version:  "1.0.0"
+title:         "Dangerous Permissions — Personal Contacts Access (READ_CONTACTS)"
+platforms:     ["android"]
+min_platform_version: null
+category:      "permissions"
+severity:      "HIGH"
+confidence:    "DEFINITIVE"
+
+catalog_ref:
+  catalog: "android_permissions"
+  entry: "android.permission.READ_CONTACTS"
+
+evidence_requirement: "REQUIRED"
+
+conditions:
+  - observation_kind: "uses-permission"
+    operator: "equals"
+    value: "android.permission.READ_CONTACTS"
+
+remediation:
+  summary: "Provide prominent disclosure and user consent before reading device contacts."
+  steps:
+    - "Display an explicit prominent disclosure explaining how contacts are used before requesting READ_CONTACTS."
+    - "Do not upload or share contact data without affirmative user consent."
+    - "Complete the Contacts section in the Google Play Console Data Safety declaration."
+  documentation_url: "https://support.google.com/googleplay/android-developer/answer/9799150"
+

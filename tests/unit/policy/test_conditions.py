@@ -152,6 +152,28 @@ class TestGreaterThan:
             evaluate_condition(c, (obs_,))
 
 
+# ── less_than ──────────────────────────────────────────────────────────────────
+
+class TestLessThan:
+    def test_less(self):
+        c = cond("target_sdk", "less_than", 34)
+        obs_ = obs("target_sdk", 33)
+        matched, _ = evaluate_condition(c, (obs_,))
+        assert matched is True
+
+    def test_not_less(self):
+        c = cond("target_sdk", "less_than", 34)
+        obs_ = obs("target_sdk", 34)
+        matched, _ = evaluate_condition(c, (obs_,))
+        assert matched is False
+
+    def test_bool_raises(self):
+        c = cond("val", "less_than", 5)
+        obs_ = obs("val", True)  # bool rejected
+        with pytest.raises(OperatorTypeMismatchError):
+            evaluate_condition(c, (obs_,))
+
+
 # ── regex_match ────────────────────────────────────────────────────────────────
 
 class TestRegexMatch:

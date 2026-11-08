@@ -1,0 +1,2 @@
+"""CLI unit test suite."""
+

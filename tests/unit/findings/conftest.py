@@ -91,6 +91,8 @@ def make_eval_result(
     gap_reasons: tuple[str, ...] = (),
     skipped: bool = False,
     skip_reason: str | None = None,
+    applicability: str = "APPLICABLE",
+    applicability_reason: str | None = None,
 ) -> RuleEvaluationResult:
     """Create a RuleEvaluationResult for testing."""
     return RuleEvaluationResult(
@@ -102,6 +104,8 @@ def make_eval_result(
         gap_reasons=gap_reasons,
         skipped=skipped,
         skip_reason=skip_reason,
+        applicability=applicability,
+        applicability_reason=applicability_reason,
     )
 
 

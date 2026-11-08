@@ -1,0 +1,92 @@
+dataset_id: "android-privacy-v1"
+suite: "android-privacy"
+version: "1.0.0"
+description: "Curated ground truth suite for Android privacy and Google Play Data Safety section compliance"
+
+cases:
+  - case_id: "TC-AND-PRIV-001-POS"
+    suite: "android-privacy"
+    platform: "android"
+    fixture_type: "OBSERVATIONS"
+    description: "App lacks Data Safety declaration (data_safety_section_present: false) — triggers PRIV-AND-001 as CONFIRMED"
+    inline_scan_result:
+      artifact_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+      artifact_kind: "apk"
+      scanner_version: "0.1.0"
+      observations:
+        - id: "obs-ds-absent"
+          kind: "data_safety_section_present"
+          locator: "GooglePlay/DataSafety"
+          value: false
+          source_path: "GooglePlay/DataSafety"
+          extractor: "google_play_metadata"
+          extractor_version: "1.0.0"
+      coverage_gaps: []
+    expected_findings:
+      - rule_id: "PRIV-AND-001"
+        status: "CONFIRMED"
+        severity: "HIGH"
+        expected_locators:
+          - "GooglePlay/DataSafety"
+        remediation_contains:
+          - "Data Safety"
+    expected_report_status: "COMPLETED"
+
+  - case_id: "TC-AND-PRIV-001-NEG"
+    suite: "android-privacy"
+    platform: "android"
+    fixture_type: "OBSERVATIONS"
+    description: "App has approved Data Safety declaration (data_safety_section_present: true) — zero findings (clean compliance)"
+    inline_scan_result:
+      artifact_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+      artifact_kind: "apk"
+      scanner_version: "0.1.0"
+      observations:
+        - id: "obs-ds-present"
+          kind: "data_safety_section_present"
+          locator: "GooglePlay/DataSafety"
+          value: true
+          source_path: "GooglePlay/DataSafety"
+          extractor: "google_play_metadata"
+          extractor_version: "1.0.0"
+      coverage_gaps: []
+    expected_findings: []
+    expected_report_status: "COMPLETED"
+
+  - case_id: "TC-AND-PRIV-001-GAP"
+    suite: "android-privacy"
+    platform: "android"
+    fixture_type: "OBSERVATIONS"
+    description: "Data Safety inspection incomplete due to coverage gap — produces INCONCLUSIVE finding"
+    inline_scan_result:
+      artifact_sha256: "3333333333333333333333333333333333333333333333333333333333333333"
+      artifact_kind: "apk"
+      scanner_version: "0.1.0"
+      observations: []
+      coverage_gaps:
+        - locator: "data_safety_declaration"
+          reason: "listing_unreachable"
+    expected_findings:
+      - rule_id: "PRIV-AND-001"
+        status: "INCONCLUSIVE"
+        severity: "HIGH"
+        remediation_contains:
+          - "Data Safety"
+    expected_report_status: "COMPLETED_WITH_GAPS"
+    expected_gap_reasons:
+      - "listing_unreachable"
+
+  - case_id: "TC-AND-SCAN-001-ARTIFACT"
+    suite: "android-privacy"
+    platform: "android"
+    fixture_type: "ARTIFACT"
+    fixture_path: "tests/fixtures/apk/e2e/minimal_valid.apk"
+    fixture_sha256: "9785bfc21adf6388e530b783381e4ebf89e743c89bf1b36b8cce2a6eeaf4cbe8"
+    description: "Artifact-backed evaluation of synthetic minimal APK through real production scanner"
+    expected_findings: []
+    expected_report_status: "COMPLETED_WITH_GAPS"
+    expected_gap_reasons:
+      - "apk_signature_unverified"
+      - "dex_parsing_deferred"
+      - "native_lib_parsing_deferred"
+      - "resources_parsing_deferred"

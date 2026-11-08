@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-01-01T00:00:00Z",
+  "generator": "tools/make_android_e2e_fixtures.py",
+  "fixtures": {
+    "minimal_valid.apk": {
+      "scenario": "A. Minimal valid, non-triggering APK",
+      "sha256": "9785bfc21adf6388e530b783381e4ebf89e743c89bf1b36b8cce2a6eeaf4cbe8",
+      "description": "Small synthetic APK with valid binary AndroidManifest.xml (package, versionCode, sdk, exported activity) and classes.dex."
+    },
+    "complex_valid.apk": {
+      "scenario": "C. Valid APK with permissions, queries, and multiple components",
+      "sha256": "b273eea5978c9acf526ba70b54ec52ea4a619f56c5f364acc7ab86a633604882",
+      "description": "Valid APK with permissions (INTERNET, ACCESS_NETWORK_STATE), package queries, exported activity, and unexported service."
+    },
+    "missing_manifest.apk": {
+      "scenario": "D. APK missing the manifest",
+      "sha256": "9523335e71d11de0e09e8a0986420e1f6dffca265dc08723233d0934bf04b140",
+      "description": "Readable ZIP archive without AndroidManifest.xml, testing NoManifestError (E_NO_MANIFEST, exit code 22)."
+    },
+    "malformed_manifest.apk": {
+      "scenario": "E. APK with a malformed binary manifest",
+      "sha256": "9274b8c26d82c3bd09bdbd0b0935cee4fed76368865006c2e3335f0b23b6275b",
+      "description": "Readable ZIP archive whose AndroidManifest.xml cannot be decoded, testing ManifestUnreadableError (E_MANIFEST_UNREADABLE, exit code 23)."
+    },
+    "corrupt_archive.apk": {
+      "scenario": "F. Damaged or truncated archive",
+      "sha256": "96af7b0239d9a555e053c9a294a953c4bb271d0966c66c084f80470d842640fd",
+      "description": "Truncated archive data, testing CorruptArtifactError (E_CORRUPT, exit code 14)."
+    }
+  }
+}

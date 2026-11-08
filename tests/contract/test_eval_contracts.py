@@ -48,3 +48,28 @@ def test_eval_harness_shipped_dataset_evaluation():
 
     diff_text = format_baseline_comparison(baseline_diff)
     assert "[PASSED RELEASE GATE]" in diff_text
+
+
+def test_eval_harness_android_dataset_evaluation():
+    dataset_path = Path("evaluation/datasets/android_privacy_v1.yaml")
+    cases = load_dataset(dataset_path)
+    bundle = load_bundle()
+
+    # Run evaluation
+    report = run_evaluation(cases, bundle, suite_name="android-privacy", dataset_version="1.0.0")
+
+    # Assert 100% detection accuracy on curated Android ground truth
+    assert report.metrics.total_cases == len(cases)
+    assert report.metrics.failed_cases == 0, f"Failures: {[c.failure_reasons for c in report.case_results if not c.passed]}"
+    assert report.metrics.passed_cases == len(cases)
+    assert report.metrics.false_positives == 0
+    assert report.metrics.false_negatives == 0
+    assert report.metrics.precision == 1.0
+    assert report.metrics.recall == 1.0
+    assert report.metrics.f1_score == 1.0
+
+    # Self-comparison baseline must pass with 0 regressions
+    baseline_diff = compare_to_baseline(report, report)
+    assert baseline_diff.passed_gate is True
+    assert len(baseline_diff.regressions) == 0
+

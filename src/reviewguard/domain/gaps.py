@@ -17,6 +17,7 @@ RESOURCES_PARSING_DEFERRED: str = "resources_parsing_deferred"
 NATIVE_LIB_PARSING_DEFERRED: str = "native_lib_parsing_deferred"
 RESOURCE_REFERENCE_UNRESOLVED: str = "resource_reference_unresolved"
 AXML_TOO_DEEP: str = "axml_too_deep"
+EXTERNAL_EVIDENCE_MISSING: str = "external_evidence_missing"
 
 # Diagnostic codes (warnings)
 ARCHIVE_SYMLINK_RECORDED: str = "archive_symlink_recorded"

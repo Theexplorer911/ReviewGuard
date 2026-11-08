@@ -1,0 +1,1 @@
+{"applicability":"APPLICABLE","applicability_reason":null,"evidence_status":"SUFFICIENT","gap_reasons":[],"matched_observations":["sha256-targetSdkVersion-33"],"rule_id":"SDK-AND-001","rule_version":"1.0.0","skip_reason":null,"skipped":false,"triggered":true}
